@@ -5,6 +5,29 @@ All notable changes to the BESS AI Python SDK will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-12
+
+### Fixed
+
+- `agent.create()` / `agent.update()` now send `analytics_mcp_config` (the MCP tools
+  for the post-call analyst). The field was missing from `AgentCreateParams` /
+  `AgentUpdateParams`, so it was accepted and **silently dropped** — agents ended up
+  with an `analytics_prompt` but no post-call tools. It is also on the `AgentVersion`
+  response type now, and the API returns it (it used to answer `null` regardless).
+- Six more fields the API accepts were missing the same way and are now sent:
+  `skill_ids`, `channels`, `live_instructions`, `noise_cancellation`,
+  `silence_duration_ms`, `allow_interruptions`.
+- `name=` works as an alias for `agent_name=` on create and update. `update(name=...)`
+  used to be dropped silently; `create(name=...)` (as the README shows) was rejected.
+
+### Changed
+
+- **Unknown fields now raise.** `AgentCreateParams` / `AgentUpdateParams` reject a
+  keyword they do not declare with a `pydantic.ValidationError`, before any request is
+  sent, instead of ignoring it. A typo or a field this SDK version does not know yet
+  fails loudly. If an upgrade starts raising for you, the field was never reaching the
+  API.
+
 ## [0.2.0] - 2026-07-22
 
 ### Fixed

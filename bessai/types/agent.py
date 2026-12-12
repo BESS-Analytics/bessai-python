@@ -1,6 +1,6 @@
 """Agent types for the BESS AI SDK."""
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 
 # =============================================================================
@@ -70,7 +70,10 @@ class AgentVersion(BaseModel):
 
     # Integrations
     knowledge_base_ids: Optional[List[str]] = None
+    skill_ids: Optional[List[str]] = None
     mcp_config: Optional[Dict[str, Any]] = None
+    # MCP tools for the POST-CALL analyst (separate from the live agent's mcp_config)
+    analytics_mcp_config: Optional[Dict[str, Any]] = None
     native_tools_config: Optional[Dict[str, Any]] = None
 
     created_at: Optional[str] = None
@@ -122,8 +125,14 @@ class AgentCreateParams(BaseModel):
     back to sensible defaults on the server side.
     """
 
+    # Unknown fields raise instead of being dropped. Pydantic's default
+    # (extra="ignore") meant a field the SDK did not know yet — e.g.
+    # analytics_mcp_config before 0.3.0 — was accepted and silently discarded.
+    model_config = ConfigDict(extra="forbid")
+
     # Identity
     agent_name: str = Field(..., min_length=1, max_length=255,
+                            validation_alias=AliasChoices("agent_name", "name"),
                             description="Display name for the agent.")
     description: Optional[str] = Field(None,
                                        description="Internal description for your reference.")
@@ -241,6 +250,20 @@ class AgentCreateParams(BaseModel):
                                        description="Webhook URL for call events (call_started, call_ended, etc.).")
     mcp_config: Optional[Dict[str, Any]] = Field(None,
                                                   description="MCP server configuration for external tools.")
+    analytics_mcp_config: Optional[Dict[str, Any]] = Field(None,
+                                                            description="MCP tools for the post-call analyst (same shape as mcp_config, plus an optional 'policy'). Separate from mcp_config on purpose.")
+    skill_ids: Optional[List[str]] = Field(None,
+                                           description="On-demand skill IDs the agent may load.")
+    channels: Optional[str] = Field(None,
+                                    description="'voice' (default) or 'chat'.")
+    live_instructions: Optional[str] = Field(None,
+                                             description="Voice-model prompt for GPT-Live realtime agents.")
+    noise_cancellation: Optional[bool] = Field(None,
+                                               description="Enable noise cancellation. None = server default (on).")
+    silence_duration_ms: Optional[int] = Field(None,
+                                               description="Realtime agents: wait after the caller stops before replying (100-2000).")
+    allow_interruptions: Optional[bool] = Field(None,
+                                                description="Realtime agents: caller can barge in. None = server default (on).")
     native_tools_config: Optional[Dict[str, Any]] = Field(None,
                                                            description="Built-in tools: end_call, transfer_to_human, agent_transfer, etc.")
     post_call_analysis_config: Optional[Dict[str, Any]] = Field(None,
@@ -261,8 +284,15 @@ class AgentUpdateParams(BaseModel):
     supplied fields are changed.
     """
 
+    # Unknown fields raise instead of being dropped. Pydantic's default
+    # (extra="ignore") meant a field the SDK did not know yet — e.g.
+    # analytics_mcp_config before 0.3.0 — was accepted and silently discarded.
+    model_config = ConfigDict(extra="forbid")
+
     # Identity
-    agent_name: Optional[str] = Field(None, min_length=1, max_length=255)
+    # `name` (the API's own field name) is accepted as an alias.
+    agent_name: Optional[str] = Field(None, min_length=1, max_length=255,
+                                      validation_alias=AliasChoices("agent_name", "name"))
     description: Optional[str] = None
     agent_type: Optional[str] = None
     agent_mode: Optional[str] = None
@@ -328,6 +358,14 @@ class AgentUpdateParams(BaseModel):
     knowledge_base_ids: Optional[List[str]] = None
     webhook_url: Optional[str] = None
     mcp_config: Optional[Dict[str, Any]] = None
+    # MCP tools for the post-call analyst (separate from mcp_config)
+    analytics_mcp_config: Optional[Dict[str, Any]] = None
+    skill_ids: Optional[List[str]] = None
+    channels: Optional[str] = None
+    live_instructions: Optional[str] = None
+    noise_cancellation: Optional[bool] = None
+    silence_duration_ms: Optional[int] = None
+    allow_interruptions: Optional[bool] = None
     native_tools_config: Optional[Dict[str, Any]] = None
     post_call_analysis_config: Optional[Dict[str, Any]] = None
 
