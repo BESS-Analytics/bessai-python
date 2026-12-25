@@ -97,6 +97,9 @@ class AgentResponse(BaseModel):
     is_published: bool = False
     published_version: Optional[int] = None
     agent_type: Optional[str] = None
+    # Speech-to-speech provider of the newest version (None for an
+    # orchestration agent). A 'google' realtime agent can serve chat sessions.
+    realtime_provider: Optional[str] = None
     agent_mode: Optional[str] = None
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
